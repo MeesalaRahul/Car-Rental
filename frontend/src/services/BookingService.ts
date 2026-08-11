@@ -12,7 +12,8 @@ export const checkout = (data: bookcarsTypes.CheckoutPayload): Promise<{ status:
   axiosInstance
     .post(
       '/api/checkout',
-      data
+      data,
+      { withCredentials: true }
     )
     .then((res) => ({ status: res.status, bookingId: res.data.bookingId }))
 
@@ -89,6 +90,7 @@ export const deleteTempBooking = (bookingId: string, sessionId: string): Promise
       `/api/delete-temp-booking/${bookingId}/${sessionId}`,
     ).then((res) => res.status)
 
+    
 /**
 * Get a Booking by sessionId.
 *

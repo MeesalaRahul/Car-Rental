@@ -199,9 +199,86 @@ export const checkout = async (req: Request, res: Response) => {
     const { driver } = body
 
     if (!body.booking) {
-      throw new Error('Booking not found')
-    }
+      //
+// Check whether the car is already booked
+// for an overlapping date/time range.
+//
+const requestedFrom = new Date(body.booking.from)
+const requestedTo = new Date(body.booking.to)
 
+if (
+  Number.isNaN(requestedFrom.getTime()) ||
+  Number.isNaN(requestedTo.getTime()) ||
+  requestedFrom >= requestedTo
+) {
+  res.status(400).send('Invalid booking dates')
+  return
+}
+
+const activeBookingStatuses = [
+  bookcarsTypes.BookingStatus.Pending,
+  bookcarsTypes.BookingStatus.Deposit,
+  bookcarsTypes.BookingStatus.Paid,
+  bookcarsTypes.BookingStatus.PaidInFull,
+  bookcarsTypes.BookingStatus.Reserved,
+]
+
+const existingBooking = await Booking.findOne({
+  car: body.booking.car,
+  status: {
+    $in: activeBookingStatuses,
+  },
+  from: {
+    $lt: requestedTo,
+  },
+  to: {
+    $gt: requestedFrom,
+  },
+})
+
+if (existingBooking) {
+  res.status(409).send(
+    'This car is already booked for the selected dates.'
+  )
+  return
+}
+     // throw new Error('Booking not found')
+    }
+    //
+// Prevent double booking of the same car for overlapping dates.
+//
+const requestedFrom = new Date(body.booking.from)
+const requestedTo = new Date(body.booking.to)
+
+if (
+  Number.isNaN(requestedFrom.getTime()) ||
+  Number.isNaN(requestedTo.getTime()) ||
+  requestedFrom >= requestedTo
+) {
+  throw new Error('Invalid booking dates')
+}
+
+const activeStatuses = [
+  bookcarsTypes.BookingStatus.Pending,
+  bookcarsTypes.BookingStatus.Deposit,
+  bookcarsTypes.BookingStatus.Paid,
+  bookcarsTypes.BookingStatus.PaidInFull,
+  bookcarsTypes.BookingStatus.Reserved,
+]
+
+const overlappingBooking = await Booking.findOne({
+  car: body.booking.car,
+  status: { $in: activeStatuses },
+  from: { $lt: requestedTo },
+  to: { $gt: requestedFrom },
+})
+
+if (overlappingBooking) {
+  res.status(409).send(
+    'This car is already booked for the selected dates.'
+  )
+  return
+}
     const supplier = await User.findById(body.booking.supplier)
     if (!supplier) {
       throw new Error(`Supplier ${body.booking.supplier} not found`)
@@ -346,12 +423,19 @@ export const checkout = async (req: Request, res: Response) => {
       await additionalDriver.save()
       body.booking._additionalDriver = additionalDriver._id.toString()
     }
-    if (env.DEMO_MODE) {
+    if (env.DEMO_MODE || body.payLater) {
   body.booking.status = bookcarsTypes.BookingStatus.Reserved
   body.booking.expireAt = undefined
   body.booking.sessionId = undefined
   body.booking.paymentIntentId = undefined
   body.booking.paypalOrderId = undefined
+}
+if (env.DEMO_MODE || body.payLater) {
+  body.booking.status = bookcarsTypes.BookingStatus.Reserved
+  body.booking.sessionId = undefined
+  body.booking.paymentIntentId = undefined
+  body.booking.paypalOrderId = undefined
+  body.booking.expireAt = undefined
 }
     const booking = new Booking(body.booking)
 
@@ -367,23 +451,26 @@ export const checkout = async (req: Request, res: Response) => {
     }
 
 if (
-  env.DEMO_MODE ||
-  body.payLater ||
-  (
-    booking.status === bookcarsTypes.BookingStatus.Paid &&
-    body.paymentIntentId &&
-    body.customerId
+  env.DEMO_MODE
+  || body.payLater
+  || (
+    booking.status === bookcarsTypes.BookingStatus.Paid
+    && body.paymentIntentId
+    && body.customerId
   )
-) {      // Mark car as fully booked
+) {     
+  // Mark car as fully booked
       // if (env.MARK_CAR_AS_FULLY_BOOKED_ON_CHECKOUT) {
       //   await Car.updateOne({ _id: booking.car }, { fullyBooked: false })
       // }
 
       // Send confirmation email to customer
-      if (!(await confirm(user, supplier, booking, body.payLater))) {
-        res.sendStatus(400)
-        return
-      }
+      if (!env.DEMO_MODE) {
+  if (!(await confirm(user, supplier, booking, body.payLater))) {
+    res.sendStatus(400)
+    return
+  }
+}
 
       // Notify supplier
       i18n.locale = supplier.language
@@ -534,11 +621,34 @@ export const update = async (req: Request, res: Response) => {
       // begin of security check
       const sessionUserId = req.user?._id
       const sessionUser = await User.findById(sessionUserId)
-      if (!sessionUser || sessionUser.type === bookcarsTypes.UserType.User || (sessionUser.type === bookcarsTypes.UserType.Supplier && sessionUserId !== booking.supplier?.toString())) {
-        logger.error(`[booking.update] Unauthorized attempt to update booking ${booking._id.toString()} by user ${sessionUserId}`)
-        res.status(403).send('Forbidden: You cannot update booking information')
-        return
-      }
+      if (!sessionUser) {
+  logger.error(
+    `[booking.deleteBookings] Unauthorized attempt to delete booking ${booking._id.toString()}`
+  )
+
+  unauthorizedAttemptLogged = true
+  return
+}
+
+const isAdmin =
+  sessionUser.type === bookcarsTypes.UserType.Admin
+
+const isSupplier =
+  sessionUser.type === bookcarsTypes.UserType.Supplier &&
+  sessionUserId === booking.supplier?.toString()
+
+const isCustomer =
+  sessionUser.type === bookcarsTypes.UserType.User &&
+  sessionUserId === booking.driver?.toString()
+
+if (!isAdmin && !isSupplier && !isCustomer) {
+  logger.error(
+    `[booking.deleteBookings] Unauthorized attempt to delete booking ${booking._id.toString()} by user ${sessionUserId}`
+  )
+
+  unauthorizedAttemptLogged = true
+  return
+}
       // end of security check
 
       if (!body.booking.additionalDriver && booking._additionalDriver) {
@@ -704,7 +814,22 @@ export const deleteBookings = async (req: Request, res: Response) => {
           continue
         }
         // end of security check
+        if (
+  sessionUser.type === bookcarsTypes.UserType.User &&
+  [
+    bookcarsTypes.BookingStatus.Reserved,
+    bookcarsTypes.BookingStatus.Paid,
+    bookcarsTypes.BookingStatus.PaidInFull,
+    bookcarsTypes.BookingStatus.Deposit,
+  ].includes(booking.status)
+) {
+  logger.error(
+    `[booking.deleteBookings] Customer attempted to delete active booking ${booking._id}`
+  )
 
+  unauthorizedAttemptLogged = true
+  continue
+}
         await booking.deleteOne()
         await AdditionalDriver.deleteOne({ _id: booking._additionalDriver })
       }
@@ -1125,45 +1250,109 @@ export const hasBookings = async (req: Request, res: Response) => {
  * @param {Response} res
  * @returns {unknown}
  */
-export const cancelBooking = async (req: Request, res: Response) => {
+
+export const cancelBooking = async (
+  req: Request,
+  res: Response,
+) => {
   const { id } = req.params
 
   try {
-    const booking = await Booking
-      .findOne({
-        _id: new mongoose.Types.ObjectId(id),
-      })
+    const booking = await Booking.findOne({
+      _id: new mongoose.Types.ObjectId(id),
+    })
       .populate<{ supplier: env.User }>('supplier')
       .populate<{ driver: env.User }>('driver')
 
-    if (booking && booking.cancellation && !booking.cancelRequest) {
-      booking.cancelRequest = true
-      await booking.save()
-
-      // Notify supplier
-      const supplier = await User.findById(booking.supplier)
-      if (!supplier) {
-        logger.info(`Supplier ${booking.supplier} not found`)
-        res.sendStatus(204)
-        return
-      }
-      i18n.locale = supplier.language
-      await notify(booking.driver, booking._id.toString(), supplier, i18n.t('CANCEL_BOOKING_NOTIFICATION'))
-
-      // Notify admin
-      const admin = !!env.ADMIN_EMAIL && (await User.findOne({ email: env.ADMIN_EMAIL, type: bookcarsTypes.UserType.Admin }))
-      if (admin) {
-        i18n.locale = admin.language
-        await notify(booking.driver, booking._id.toString(), admin, i18n.t('CANCEL_BOOKING_NOTIFICATION'))
-      }
-
-      res.sendStatus(200)
+    if (!booking) {
+      res.status(404).send('Booking not found')
       return
     }
 
-    res.sendStatus(204)
+    //
+    // Only allow cancellation of bookings
+    // that have not already been cancelled.
+    //
+    if (
+      booking.status ===
+      bookcarsTypes.BookingStatus.Cancelled
+    ) {
+      res.status(400).send(
+        'Booking is already cancelled',
+      )
+      return
+    }
+
+    //
+    // Make the booking cancelled immediately.
+    //
+    booking.status =
+      bookcarsTypes.BookingStatus.Cancelled
+
+    booking.cancelRequest = false
+
+    await booking.save()
+
+    //
+    // Notify supplier if supplier exists.
+    //
+    const supplier = await User.findById(
+      booking.supplier,
+    )
+
+    if (supplier) {
+      i18n.locale = supplier.language
+
+      await notify(
+        booking.driver,
+        booking._id.toString(),
+        supplier,
+        i18n.t(
+          'CANCEL_BOOKING_NOTIFICATION',
+        ),
+      )
+    }
+
+    //
+    // Notify admin if configured.
+    //
+    const admin =
+      !!env.ADMIN_EMAIL &&
+      (await User.findOne({
+        email: env.ADMIN_EMAIL,
+        type: bookcarsTypes.UserType.Admin,
+      }))
+
+    if (admin) {
+      i18n.locale = admin.language
+
+      await notify(
+        booking.driver,
+        booking._id.toString(),
+        admin,
+        i18n.t(
+          'CANCEL_BOOKING_NOTIFICATION',
+        ),
+      )
+    }
+
+    //
+    // Tell frontend cancellation succeeded.
+    //
+    res.status(200).json({
+      message: 'Booking cancelled successfully',
+      bookingId: booking._id,
+    })
   } catch (err) {
-    logger.error(`[booking.cancelBooking] ${i18n.t('ERROR')} ${id}`, err)
-    res.status(400).send(i18n.t('ERROR') + err)
+    logger.error(
+      `[booking.cancelBooking] ${i18n.t(
+        'ERROR',
+      )} ${id}`,
+      err,
+    )
+
+    res.status(400).send(
+      i18n.t('ERROR') + err,
+    )
   }
 }

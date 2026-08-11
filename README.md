@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 [![build](https://github.com/aelassas/bookcars/actions/workflows/build.yml/badge.svg)](https://github.com/aelassas/bookcars/actions/workflows/build.yml) 
 [![test](https://github.com/aelassas/bookcars/actions/workflows/test.yml/badge.svg)](https://github.com/aelassas/bookcars/actions/workflows/test.yml) 
 [![codecov](https://img.shields.io/codecov/c/github/aelassas/bookcars?label=coverage)](https://codecov.io/gh/aelassas/bookcars)
@@ -157,3 +158,6 @@ You can install the Android App by downloading the APK and installing it on any 
 ## License
 
 BookCars is [MIT licensed](https://github.com/aelassas/bookcars/blob/main/LICENSE).
+=======
+# Car-Rental
+>>>>>>> 8994a163eae080e24cccf43b646ecc6b111f5d4b

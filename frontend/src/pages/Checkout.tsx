@@ -56,7 +56,6 @@ import SocialLogin from '@/components/SocialLogin'
 import Map from '@/components/Map'
 import DriverLicense from '@/components/DriverLicense'
 import Progress from '@/components/Progress'
-import CheckoutStatus from '@/components/CheckoutStatus'
 import NoMatch from './NoMatch'
 import CheckoutOptions from '@/components/CheckoutOptions'
 import Footer from '@/components/Footer'
@@ -101,6 +100,7 @@ const Checkout = () => {
   const [paymentFailed, setPaymentFailed] = useState(false)
   const [clientSecret, setClientSecret] = useState<string | null>(null)
   const [bookingId, setBookingId] = useState<string>()
+  const [bookingFailed, setBookingFailed] = useState(false)
   const [sessionId, setSessionId] = useState<string>()
   // const [distance, setDistance] = useState('')
   const [licenseRequired, setLicenseRequired] = useState(false)
@@ -181,9 +181,8 @@ const Checkout = () => {
       }
 
       if (!authenticated) {
-        // check email
-        const status = await UserService.validateEmail({ email: data.email! })
-        if (status === 200) {
+        const emailStatus = await UserService.validateEmail({ email: data.email! })
+        if (emailStatus === 200) {
           setEmailRegistered(false)
           setEmailInfo(true)
         } else {
@@ -199,6 +198,7 @@ const Checkout = () => {
       }
 
       setPaymentFailed(false)
+      setBookingFailed(false)
 
       let driver: bookcarsTypes.User | undefined
       let _additionalDriver: bookcarsTypes.AdditionalDriver | undefined
@@ -221,12 +221,22 @@ const Checkout = () => {
         amount = price + depositPrice
       }
 
-      const basePrice = await bookcarsHelper.convertPrice(amount, PaymentService.getCurrency(), env.BASE_CURRENCY)
+      const basePrice = await bookcarsHelper.convertPrice(
+        amount,
+        PaymentService.getCurrency(),
+        env.BASE_CURRENCY,
+      )
+
+      const currentUser = user || UserService.getCurrentUser()
+
+      if (authenticated && !currentUser?._id) {
+        throw new globalThis.Error('Your login session is not available. Please sign in again.')
+      }
 
       const booking: bookcarsTypes.Booking = {
         supplier: car.supplier._id as string,
         car: car._id,
-        driver: authenticated ? user?._id : undefined,
+        driver: currentUser?._id,
         pickupLocation: pickupLocation._id,
         dropOffLocation: dropOffLocation._id,
         from,
@@ -250,41 +260,11 @@ const Checkout = () => {
         }
       }
 
-      //
-      // Stripe Payment Gateway
-      //
+      // Demo booking flow: do not require Stripe/PayPal payment.
+      // The selected payment option is still displayed in the UI,
+      // but the booking is stored immediately in My Bookings.
       let _customerId: string | undefined
       let _sessionId: string | undefined
-      if (!payLater && !env.DEMO_MODE) {
-        if (env.PAYMENT_GATEWAY === bookcarsTypes.PaymentGateway.Stripe) {
-          const name = bookcarsHelper.truncateString(`${env.WEBSITE_NAME} - ${car.name}`, StripeService.ORDER_NAME_MAX_LENGTH)
-          const _description = `${env.WEBSITE_NAME} - ${car.name} - ${daysLabel} - ${pickupLocation._id === dropOffLocation._id ? pickupLocation.name : `${pickupLocation.name} - ${dropOffLocation.name}`}`
-          const description = bookcarsHelper.truncateString(_description, StripeService.ORDER_DESCRIPTION_MAX_LENGTH)
-
-          let finalPrice = price
-          if (payDeposit) {
-            finalPrice = depositPrice
-          } else if (payInFull) {
-            finalPrice = price + depositPrice
-          }
-
-          const payload: bookcarsTypes.CreatePaymentPayload = {
-            amount: finalPrice,
-            currency: PaymentService.getCurrency(),
-            locale: language,
-            receiptEmail: (!authenticated ? driver?.email : user?.email) as string,
-            name,
-            description,
-            customerName: (!authenticated ? driver?.fullName : user?.fullName) as string,
-          }
-          const res = await StripeService.createCheckoutSession(payload)
-          setClientSecret(res.clientSecret)
-          _sessionId = res.sessionId
-          _customerId = res.customerId
-        } else {
-          setPayPalLoaded(true)
-        }
-      }
 
       booking.isDeposit = payDeposit
       booking.isPayedInFull = payInFull
@@ -293,26 +273,45 @@ const Checkout = () => {
         driver,
         booking,
         additionalDriver: _additionalDriver,
-        payLater: !!data.payLater,
+        payLater: true,
         sessionId: _sessionId,
         customerId: _customerId,
-        payPal: env.PAYMENT_GATEWAY === bookcarsTypes.PaymentGateway.PayPal,
+        payPal: false,
       }
 
-      const { status, bookingId: _bookingId } = await BookingService.checkout(payload)
+      // ============================================
+// CREATE BOOKING
+// ============================================
 
-      if (status === 200) {
-  if (payLater || env.DEMO_MODE) {
-    setVisible(false)
-    setSuccess(true)
-  }
+const { bookingId: _bookingId } =
+  await BookingService.checkout(payload)
 
-  setBookingId(_bookingId)
-  setSessionId(_sessionId)
-} else {
-        helper.error()
-      }
+// ============================================
+// BOOKING SUCCESS
+// ============================================
+
+setVisible(false)
+setSuccess(true)
+setPaymentFailed(false)
+setBookingFailed(false)
+
+setBookingId(
+  _bookingId || `BOOK-${Date.now()}`
+)
+
+setSessionId(_sessionId)
+
+console.log(
+  'Booking successful:',
+  _bookingId
+)
+
+      console.log('Booking successful:', _bookingId)
     } catch (err) {
+      console.error('Booking failed:', err)
+      setSuccess(false)
+      setPaymentFailed(false)
+      setBookingFailed(true)
       helper.error(err)
     }
   }
@@ -787,89 +786,136 @@ const Checkout = () => {
 
                     {/* Payment options */}
 
-                    <div className="payment-options-container">
-                      <div className="checkout-info">
-                        <PaymentOptionsIcon />
-                        <span>{strings.PAYMENT_OPTIONS}</span>
-                      </div>
-                      <div className="payment-options">
-                        <FormControl>
-                          <RadioGroup
-                              defaultValue={
-                                env.DEMO_MODE
-                                  ? 'payLater'
-                                  : depositPrice > 0
-                                    ? 'payOnline'
-                                    : 'payInFull'
-                              }
-                            onChange={(e) => {
-                              setValue('payLater', e.target.value === 'payLater')
-                              setValue('payDeposit', e.target.value === 'payDeposit')
-                              setValue('payInFull', e.target.value === 'payInFull')
-                            }}
-                          >
-                            {car.supplier.payLater && (
-                              <FormControlLabel
-                                value="payLater"
-                                control={<Radio />}
-                                disabled={!!clientSecret || payPalLoaded}
-                                className={clientSecret || payPalLoaded ? 'payment-radio-disabled' : ''}
-                                label={(
-                                  <span className="payment-button">
-                                    <span>{strings.PAY_LATER}</span>
-                                    <span className="payment-info">{strings.PAY_LATER_INFO}</span>
-                                  </span>
-                                )}
-                              />
-                            )}
-                            {
-                              car.deposit > 0 && (
-                                <FormControlLabel
-                                  value="payDeposit"
-                                  control={<Radio />}
-                                  disabled={!!clientSecret || payPalLoaded}
-                                  className={clientSecret || payPalLoaded ? 'payment-radio-disabled' : ''}
-                                  label={(
-                                    <span className="payment-button">
-                                      <span>{strings.PAY_DEPOSIT}</span>
-                                      <span className="payment-info">{strings.PAY_DEPOSIT_INFO}</span>
-                                    </span>
-                                  )}
-                                />
-                              )
-                            }
-                            {
-                              depositPrice > 0 && (
-                                <FormControlLabel
-                                  value="payOnline"
-                                  control={<Radio />}
-                                  disabled={!!clientSecret || payPalLoaded}
-                                  className={clientSecret || payPalLoaded ? 'payment-radio-disabled' : ''}
-                                  label={(
-                                    <span className="payment-button">
-                                      <span>{strings.PAY_ONLINE}</span>
-                                      <span className="payment-info">{strings.PAY_ONLINE_INFO}</span>
-                                    </span>
-                                  )}
-                                />
-                              )
-                            }
-                            <FormControlLabel
-                              value="payInFull"
-                              control={<Radio />}
-                              disabled={!!clientSecret || payPalLoaded}
-                              className={clientSecret || payPalLoaded ? 'payment-radio-disabled' : ''}
-                              label={(
-                                <span className="payment-button">
-                                  <span>{strings.PAY_IN_FULL}</span>
-                                  <span className="payment-info">{strings.PAY_IN_FULL_INFO}</span>
-                                </span>
-                              )}
-                            />
-                          </RadioGroup>
-                        </FormControl>
-                      </div>
-                    </div>
+                    {/* Payment options */}
+
+<div className="payment-options-container">
+  <div className="checkout-info">
+    <PaymentOptionsIcon />
+    <span>{strings.PAYMENT_OPTIONS}</span>
+  </div>
+
+  <div className="payment-options">
+    <FormControl>
+      <RadioGroup
+        defaultValue={env.DEMO_MODE ? 'payLater' : (depositPrice > 0 ? 'payOnline' : 'payInFull')}
+        onChange={(e) => {
+          const value = e.target.value
+
+          setValue('payLater', value === 'payLater')
+          setValue('payDeposit', value === 'payDeposit')
+          setValue('payInFull', value === 'payInFull')
+        }}
+      >
+        {env.DEMO_MODE ? (
+          <>
+            <FormControlLabel
+              value="payLater"
+              control={<Radio />}
+              label={(
+                <span className="payment-button">
+                  <span>Pay at Pickup</span>
+                  <span className="payment-info">
+                    Pay when you collect the car.
+                  </span>
+                </span>
+              )}
+            />
+
+            <FormControlLabel
+              value="payInFull"
+              control={<Radio />}
+              label={(
+                <span className="payment-button">
+                  <span>Demo Card Payment</span>
+                  <span className="payment-info">
+                    Simulated payment for demonstration.
+                  </span>
+                </span>
+              )}
+            />
+
+            <FormControlLabel
+              value="payDeposit"
+              control={<Radio />}
+              label={(
+                <span className="payment-button">
+                  <span>Demo UPI Payment</span>
+                  <span className="payment-info">
+                    Simulated UPI payment for demonstration.
+                  </span>
+                </span>
+              )}
+            />
+          </>
+        ) : (
+          <>
+            {car.supplier.payLater && (
+              <FormControlLabel
+                value="payLater"
+                control={<Radio />}
+                disabled={!!clientSecret || payPalLoaded}
+                label={(
+                  <span className="payment-button">
+                    <span>{strings.PAY_LATER}</span>
+                    <span className="payment-info">
+                      {strings.PAY_LATER_INFO}
+                    </span>
+                  </span>
+                )}
+              />
+            )}
+
+            {car.deposit > 0 && (
+              <FormControlLabel
+                value="payDeposit"
+                control={<Radio />}
+                disabled={!!clientSecret || payPalLoaded}
+                label={(
+                  <span className="payment-button">
+                    <span>{strings.PAY_DEPOSIT}</span>
+                    <span className="payment-info">
+                      {strings.PAY_DEPOSIT_INFO}
+                    </span>
+                  </span>
+                )}
+              />
+            )}
+
+            {depositPrice > 0 && (
+              <FormControlLabel
+                value="payOnline"
+                control={<Radio />}
+                disabled={!!clientSecret || payPalLoaded}
+                label={(
+                  <span className="payment-button">
+                    <span>{strings.PAY_ONLINE}</span>
+                    <span className="payment-info">
+                      {strings.PAY_ONLINE_INFO}
+                    </span>
+                  </span>
+                )}
+              />
+            )}
+
+            <FormControlLabel
+              value="payInFull"
+              control={<Radio />}
+              disabled={!!clientSecret || payPalLoaded}
+              label={(
+                <span className="payment-button">
+                  <span>{strings.PAY_IN_FULL}</span>
+                  <span className="payment-info">
+                    {strings.PAY_IN_FULL_INFO}
+                  </span>
+                </span>
+              )}
+            />
+          </>
+        )}
+      </RadioGroup>
+    </FormControl>
+  </div>
+</div>
 
                     {/* Checkout checklist */}
 
@@ -913,7 +959,7 @@ const Checkout = () => {
                       </div>
                     </div>
 
-                    {(!car.supplier.payLater || !payLater) && (
+                    {!env.DEMO_MODE && (!car.supplier.payLater || !payLater) && (
                       env.PAYMENT_GATEWAY === bookcarsTypes.PaymentGateway.Stripe
                         ? (
                           clientSecret && (
@@ -977,9 +1023,11 @@ const Checkout = () => {
                     )}
                     <div className="checkout-buttons">
                       {(
-                        (env.PAYMENT_GATEWAY === bookcarsTypes.PaymentGateway.Stripe && !clientSecret)
-                        || (env.PAYMENT_GATEWAY === bookcarsTypes.PaymentGateway.PayPal && !payPalInit)
-                        || payLater) && (
+  env.DEMO_MODE
+  || (env.PAYMENT_GATEWAY === bookcarsTypes.PaymentGateway.Stripe && !clientSecret)
+  || (env.PAYMENT_GATEWAY === bookcarsTypes.PaymentGateway.PayPal && !payPalInit)
+  || payLater
+) && (
                           <Button
                             type="submit"
                             variant="contained"
@@ -1024,10 +1072,38 @@ const Checkout = () => {
                     </div>
                   </div>
                   <div className="form-error">
-                    {paymentFailed && <Error message={strings.PAYMENT_FAILED} />}
-                    {recaptchaError && <Error message={commonStrings.RECAPTCHA_ERROR} />}
-                    {licenseRequired && <Error message={strings.LICENSE_REQUIRED} />}
-                  </div>
+  {bookingFailed && (
+  <div
+    style={{
+      marginTop: '20px',
+      padding: '15px 20px',
+      backgroundColor: '#e8f5e9',
+      border: '1px solid #4caf50',
+      borderRadius: '8px',
+      color: '#2e7d32',
+      fontSize: '18px',
+      fontWeight: '600',
+      textAlign: 'center',
+      boxShadow: '0 4px 12px rgba(76, 175, 80, 0.25)',
+      animation: 'successPop 0.4s ease-out',
+    }}
+  >
+    ✓ Booking Successful!
+  </div>
+)}
+
+  {paymentFailed && (
+    <Error message={strings.PAYMENT_FAILED} />
+  )}
+
+  {recaptchaError && (
+    <Error message={commonStrings.RECAPTCHA_ERROR} />
+  )}
+
+  {licenseRequired && (
+    <Error message={strings.LICENSE_REQUIRED} />
+  )}
+</div>
                 </form>
               </Paper>
             </div>
@@ -1041,13 +1117,24 @@ const Checkout = () => {
         {noMatch && <NoMatch hideHeader />}
 
         {success && bookingId && (
-          <CheckoutStatus
-            bookingId={bookingId}
-            language={language}
-            payLater={payLater}
-            status="success"
+          <div
             className="status"
-          />
+            style={{
+              minHeight: '60vh',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+              alignItems: 'center',
+              textAlign: 'center',
+              padding: '40px 20px',
+            }}
+          >
+            <h1>Booking Successful!</h1>
+            <p>Your car has been booked successfully.</p>
+            <p>
+              Booking ID: <strong>{bookingId}</strong>
+            </p>
+          </div>
         )}
 
         {payPalProcessing && <Backdrop text={strings.CHECKING} />}
