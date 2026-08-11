@@ -1,29 +1,9 @@
 <<<<<<< HEAD
-[![build](https://github.com/aelassas/bookcars/actions/workflows/build.yml/badge.svg)](https://github.com/aelassas/bookcars/actions/workflows/build.yml) 
-[![test](https://github.com/aelassas/bookcars/actions/workflows/test.yml/badge.svg)](https://github.com/aelassas/bookcars/actions/workflows/test.yml) 
-[![codecov](https://img.shields.io/codecov/c/github/aelassas/bookcars?label=coverage)](https://codecov.io/gh/aelassas/bookcars)
-[![loc](https://raw.githubusercontent.com/aelassas/bookcars/refs/heads/loc/badge.svg)](https://github.com/aelassas/bookcars/actions/workflows/loc.yml) 
-[![live demo](https://img.shields.io/badge/live-demo-brightgreen)](https://bookcars.dynv6.net/)
-[![docs](https://img.shields.io/badge/docs-wiki-brightgreen)](https://github.com/aelassas/bookcars/wiki)
+[![build]([(https://github.com/MeesalaRahul/Car-Rental))] 
+
 
 <!--
-[![docs](https://img.shields.io/badge/docs-wiki-brightgreen)](https://github.com/aelassas/bookcars/wiki)
-[![live demo](https://img.shields.io/badge/live-demo-brightgreen)](https://bookcars.dynv6.net/)
-[![loc](https://raw.githubusercontent.com/aelassas/bookcars/refs/heads/loc/badge.svg)](https://github.com/aelassas/bookcars/actions/workflows/loc.yml) 
-[![tested with jest](https://img.shields.io/badge/tested_with-jest-brightgreen?logo=jest)](https://github.com/jestjs/jest)
-[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/aelassas/bookcars/pulls)
-[![codecov](https://codecov.io/gh/aelassas/bookcars/graph/badge.svg?token=FSB0H9RDEQ)](https://codecov.io/gh/aelassas/bookcars)
-[![codecov](https://img.shields.io/codecov/c/github/aelassas/bookcars?label=coverage)](https://codecov.io/gh/aelassas/bookcars)
-[![coveralls](https://coveralls.io/repos/github/aelassas/bookcars/badge.svg?branch=main)](https://coveralls.io/github/aelassas/bookcars?branch=main)
-[![open-vscode](https://img.shields.io/badge/open-vscode-1f425f.svg)](https://vscode.dev/github/aelassas/bookcars/)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/aelassas/bookcars/blob/main/.github/CONTRIBUTING.md)
 
-[![containerize](https://github.com/aelassas/bookcars/actions/workflows/containerize.yml/badge.svg)](https://github.com/aelassas/bookcars/actions/workflows/containerize.yml)
-
-https://github.com/user-attachments/assets/01afc5ec-3c0a-47b9-a4e1-3b8888b2a695
--->
-
-[![](https://bookcars.github.io/content/cover-1.png)](https://bookcars.dynv6.net:3002/)
 
 ## BookCars
 
@@ -37,16 +17,6 @@ The admin panel allows admins to manage suppliers, cars, countries, locations, p
 
 Customers can register through the web frontend or mobile app, search for available cars based on pickup and drop-off points and time, choose a car and complete the checkout process in a few clicks.
 
-## Quick Links
-* [Overview](https://github.com/aelassas/bookcars/wiki/Overview)  
-* [Install Guide (Self-hosted)](https://github.com/aelassas/bookcars/wiki/Installing-(Self%E2%80%90hosted))
-* [Install Guide (Docker)](https://github.com/aelassas/bookcars/wiki/Installing-(Docker))
-* [Build Mobile App](https://github.com/aelassas/bookcars/wiki/Build-Mobile-App)  
-* [Price Calculation](https://github.com/aelassas/bookcars/wiki/Price-Calculation)
-* [Rental Date and Time Constraints](https://github.com/aelassas/bookcars/wiki/Rental-Date-and-Time-Constraints)
-* [Payment Gateways](https://github.com/aelassas/bookcars/wiki/Payment-Gateways)
-* [FAQ](https://github.com/aelassas/bookcars/wiki/FAQ)
-* [Full Documentation](https://github.com/aelassas/bookcars/wiki)
 
 ## Features
 
@@ -101,63 +71,6 @@ Customers can register through the web frontend or mobile app, search for availa
 * Web
 * Docker
 
-## Support & Contributing
 
-If this project helped you, saved you time, or inspired you in any way, please consider supporting its future growth and maintenance. You can show your support by starring the repository (it helps increase visibility and shows your appreciation), sharing the project (recommend it to colleagues, communities, or on social media), or if you'd like to financially support the development via [GitHub Sponsors](https://github.com/sponsors/aelassas) (one-time or monthly), [PayPal](https://www.paypal.me/aelassaspp), or [Buy Me a Coffee](https://www.buymeacoffee.com/aelassas). 
 
-Open-source software requires time, effort, and resources to maintain. Your support helps keep this project alive, up-to-date, and accessible to everyone. Every contribution, big or small, makes a difference and motivates continued work on features, bug fixes, and new ideas.
 
-<!--<a href="https://github.com/sponsors/aelassas"><img src="https://aelassas.github.io/content/github-sponsor-button.png" alt="GitHub" width="210"></a>
-<a href="https://www.paypal.me/aelassaspp"><img src="https://aelassas.github.io/content/paypal-button-v2.png" alt="PayPal" width="208"></a>
-<a href="https://www.buymeacoffee.com/aelassas"><img src="https://aelassas.github.io/content/bmc-button.png" alt="Buy Me A Coffee" width="160"></a>-->
-<!--
-To contribute code or report issues, please read the [Contribution Guide](https://github.com/aelassas/bookcars/blob/main/.github/CONTRIBUTING.md) to learn about the process, coding standards, and how to submit pull requests.
-
-If you want to customize BookCars while keeping your fork up to date with the latest changes, check out the [Fork, Customize, and Sync](https://github.com/aelassas/bookcars/wiki/Fork,-Customize,-and-Sync) guide in the Wiki.
--->
-## Live Demo
-<!--
-Some features are locked down on the demo links provided. To have access to all the features contact me by email. You can find it on my [profile page](https://github.com/aelassas) (requires login).
--->
-### Frontend
-
-* URL: https://bookcars.dynv6.net/
-* Login: jdoe@bookcars.ma
-* Password: B00kC4r5
-
-### Admin Panel
-
-* URL: https://bookcars.dynv6.net:3001/
-* Login: admin@bookcars.ma
-* Password: B00kC4r5
-
-### Mobile App
-
-You can install the Android app on any Android device.
-
-#### Scan this code with a device
-
-Open the Camera app and point it at this code. Then tap the notification that appears.
-
-<img alt="" width="120" src="https://bookcars.github.io/content/qr-code-8.7.png">
-
-#### How to install the Mobile App on Android
-
-* On devices running Android 8.0 (API level 26) and higher, you must navigate to the Install unknown apps system settings screen to enable app installations from a particular location (i.e. the web browser you are downloading the app from).
-
-* On devices running Android 7.1.1 (API level 25) and lower, you should enable the Unknown sources system setting, found in Settings > Security on your device.
-
-#### Alternative Way
-
-You can install the Android App by downloading the APK and installing it on any Android device.
-
-* [Download APK](https://github.com/aelassas/bookcars/releases/download/v8.7/bookcars-8.7.apk)
-* Login: jdoe@bookcars.ma
-* Password: B00kC4r5
-
-## License
-
-BookCars is [MIT licensed](https://github.com/aelassas/bookcars/blob/main/LICENSE).
-=======
-# Car-Rental
->>>>>>> 8994a163eae080e24cccf43b646ecc6b111f5d4b
