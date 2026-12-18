@@ -74,6 +74,9 @@ const createSvgImage = (
 }
 
 export const seedDemoData = async () => {
+  if (!env.DEMO_MODE || process.env.NODE_ENV === 'production') {
+    throw new Error('Demo seeding requires BC_DEMO_MODE=true in a development database.')
+  }
   //
   // Create directories
   //
@@ -89,7 +92,11 @@ export const seedDemoData = async () => {
   })
 
   if (!supplier) {
-    const passwordHash = await bcrypt.hash('Demo1234', 12)
+    const password = process.env.BC_DEMO_SUPPLIER_PASSWORD
+    if (!password || password.length < 14) {
+      throw new Error('Set BC_DEMO_SUPPLIER_PASSWORD to a local test password of 14 or more characters.')
+    }
+    const passwordHash = await bcrypt.hash(password, 12)
 
     supplier = new User({
       fullName: 'BookCars Demo Rentals',
@@ -145,16 +152,22 @@ export const seedDemoData = async () => {
   //
   // Country
   //
+  const countryName = await LocationValue.findOneAndUpdate(
+    { language: 'en', value: 'India' },
+    { $setOnInsert: { language: 'en', value: 'India' } },
+    { new: true, upsert: true, runValidators: true },
+  )
+  // Older demo seeds reused the city as the country. Keep the supplier's
+  // country ID so existing locations and car reservations continue to resolve.
   let country = await Country.findOne({
-    values: locationValue._id,
+    supplier: supplier._id,
+    values: { $in: [countryName._id, locationValue._id] },
   })
-
   if (!country) {
-    country = new Country({
-      values: [locationValue._id],
-      supplier: supplier._id,
-    })
-
+    country = new Country({ values: [countryName._id], supplier: supplier._id })
+    await country.save()
+  } else if (country.values.length === 1 && String(country.values[0]) === String(locationValue._id)) {
+    country.set('values', [countryName._id])
     await country.save()
   }
 
@@ -162,6 +175,7 @@ export const seedDemoData = async () => {
   // Location
   //
   let location = await Location.findOne({
+    supplier: supplier._id,
     country: country._id,
     values: locationValue._id,
   })

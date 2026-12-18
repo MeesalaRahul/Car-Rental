@@ -4,6 +4,9 @@ import * as databaseHelper from '../utils/databaseHelper'
 import { seedDemoData } from './demoData'
 
 try {
+  if (!env.DEMO_MODE || process.env.NODE_ENV === 'production') {
+    throw new Error('Set BC_DEMO_MODE=true only for a local test database.')
+  }
   const connected = await databaseHelper.connect(
     env.DB_URI,
     env.DB_SSL,
@@ -12,17 +15,15 @@ try {
 
   if (!connected) {
     console.error('Failed to connect to MongoDB')
-    process.exit(1)
+    throw new Error('Could not connect to the demo database')
   }
 
   await seedDemoData()
 
-  await databaseHelper.close()
-
   console.log('Demo data setup completed successfully.')
-
-  process.exit(0)
 } catch (err) {
   console.error('Demo setup failed:', err)
-  process.exit(1)
+  process.exitCode = 1
+} finally {
+  await databaseHelper.close()
 }
