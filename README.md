@@ -1,10 +1,12 @@
 # Tripdesk | Car Rental
 
-Tripdesk is the self-drive booking app in quickstart/. It uses React, Express and SQLite. The original BookCars frontend, backend, admin and mobile software are separate. The bundled cover and three illustrative car images are from BookCars. See LICENSE for Akram El Assas's MIT license. The 23 listings describe a sample fleet in seven Indian cities. Prices, vehicles and pickup points are fictional.
+[Try Tripdesk in the portfolio](https://meesalarahul.github.io/Portfolio/cars/). The browser demo lets you compare 23 sample cars across seven Indian cities, book dates and manage trips. Use fictional account details. Prices, vehicles, pickup points and payments are simulated.
+
+The connected version uses React, Express and SQLite. It shares availability across browsers. The cover and three car images in `assets/` come from BookCars. See [Akram El Assas's MIT license](LICENSE).
 
 ## Start a local review
 
-Use Node 24 in quickstart/. Run npm ci, npm run build, npm test and npm start in order. Visit http://127.0.0.1:8091/. The equivalent root scripts are demo:install, demo:build, demo:test and demo:start.
+Use Node.js 24. From the repository root, run `npm ci`, `npm run build`, `npm test` and `npm start` in order. Visit http://127.0.0.1:8091/.
 
 1. Pick a city, dates and a car. Choose Create account. Enter a fictional name, test email, 10-digit Indian mobile number and a new test password of at least ten characters.
 2. Verify the six-digit practice code shown on screen. No message is sent in local mode. Resending invalidates the old code. After five failed attempts or five minutes, request a new challenge.
@@ -12,7 +14,7 @@ Use Node 24 in quickstart/. Run npm ci, npm run build, npm test and npm start in
 4. Check My trips, view a receipt, cancel a reservation and book the released dates. Use the profile menu to sign out. Sign back in with either your email or phone plus your password and the OTP. The phone is an unverified login alias.
 5. In another browser create a different test account. The server blocks overlapping bookings for the same vehicle and for the same account across cities. A return and a new pickup can occur on the same day.
 
-The server recalculates quotes using India dates. SQLite checks availability and inserts in one write. Data persists in tripdesk.sqlite or the file set in DB_PATH. Secrets and databases must stay outside public directories. Passwords use scrypt with per-user salts. Session cookies expire in seven days. OTP challenges and rate limits are in process memory. A restart clears pending codes. The new account database is independent of the older guest demo.
+The server recalculates quotes using India dates. SQLite checks availability and inserts in one write. Data persists in tripdesk.sqlite or the file set in DB_PATH. Secrets and databases must stay outside public directories. Passwords use scrypt with per-user salts. Session cookies expire in seven days. OTP challenges and rate limits are in process memory. A restart clears pending codes.
 
 ## Optional provider testing
 
@@ -22,6 +24,6 @@ The server recalculates quotes using India dates. SQLite checks availability and
 
 The static dist/index.html uses a separate browser-only practice store. Its authentication can be altered by someone with access to that browser. Use fictional test details only. Use the connected server for shared availability and persistent logins.
 
-## Original BookCars installation
+## Preview the assembled portfolio locally
 
-The existing full installation needs MongoDB, CDN, mail, provider and service settings. The local supplier seed requires BC_DEMO_MODE=true and a unique BC_DEMO_SUPPLIER_PASSWORD of at least 14 characters in a dedicated development database. It refuses production mode. Production admin and mobile services were not deployed or exercised.
+With [Portfolio](https://github.com/MeesalaRahul/Portfolio) checked out alongside this repository, follow its rebuild instructions first. Then run `node preview.mjs ../Portfolio/dist` from Car-Rental and open http://127.0.0.1:8094/. This command also starts the rental server on port 8091, so stop any existing Tripdesk server first.

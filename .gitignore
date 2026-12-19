@@ -1,9 +1,5 @@
-/**/*.key
-/**/*.crt
-/**/*.pem
-/**/*.pem-chain
-/**/*.ca.pem
-/**/.DS_Store
-/**/dist
-/node_modules
-.eslintcache
+node_modules/
+dist/
+.env
+*.sqlite*
+*.log
