@@ -2,7 +2,9 @@
 
 [Try Tripdesk in the portfolio](https://meesalarahul.github.io/Portfolio/cars/). The browser demo lets you compare 23 sample cars across seven Indian cities, book dates and manage trips. Use fictional account details. Prices, vehicles, pickup points and payments are simulated.
 
-The connected version uses React, Express and SQLite. It shares availability across browsers. The cover and three car images in `assets/` come from BookCars. See [Akram El Assas's MIT license](LICENSE).
+The [hosted app](https://meesala-rahul-portfolio.closeddell2.chatgpt.site/cars/) uses React, Cloudflare Workers and D1. The server checks availability across users. Demo OTPs appear on screen and test payments never charge a card. Use fictional details. The earlier [browser version](https://meesalarahul.github.io/Portfolio/cars/?local=1) keeps its own data.
+
+The live routes are in worker.mjs and share the same fleet and pricing as the local Express and SQLite server. See [the portfolio hosting code](https://github.com/MeesalaRahul/Portfolio/tree/main/hosting) for authentication, database migrations and tests. The cover and three car images in `assets/` come from BookCars. See [Akram El Assas's MIT license](LICENSE).
 
 ## Start a local review
 

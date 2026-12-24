@@ -101,14 +101,22 @@ function Auth({ state, onDone, back }) {
       </aside>
       <form className="panel form" onSubmit={submit} key={challenge?.id || mode}>
         <div className="row">
-          <h2>{challenge ? 'Verify your email' : reg ? 'Create account' : 'Welcome back'}</h2>
+          <h2>
+            {challenge
+              ? challenge.preview
+                ? 'Enter your demo code'
+                : 'Verify your email'
+              : reg
+                ? 'Create account'
+                : 'Welcome back'}
+          </h2>
           {challenge ? <Mail /> : <LockKeyhole />}
         </div>
         {challenge ? (
           <>
             <p>
               {challenge.preview
-                ? 'Local preview · No email sent'
+                ? 'Practice booking · No email sent'
                 : 'A code was sent to ' + challenge.email}
               . Valid for five minutes.
             </p>
@@ -561,7 +569,7 @@ function App() {
       <footer className="wrap">
         <ShieldCheck size={17} />{' '}
         {online
-          ? 'Database-backed practice reservations'
+          ? 'Practice reservations saved to your account · No real charges'
           : 'Offline practice · Use fictional details only. Data stays in this browser.'}{' '}
         · No real charges or vehicles. <a href="BOOKCARS-LICENSE.txt">BookCars credits</a>
       </footer>
